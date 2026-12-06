@@ -71,14 +71,18 @@ resolve_release_assets() {
   local series="$1"
   local profile="$2"
 
-  python3 - "$series" "$profile" "$API_BASE" "$MAX_PAGES" <<'PY'
+  local bbr="$3"
+
+  python3 - "$series" "$profile" "$bbr" "$API_BASE" "$MAX_PAGES" <<'PY'
 import json
 import os
 import re
 import sys
 import urllib.request
 
-series, profile, api_base, max_pages = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+series, profile, bbr, api_base, max_pages = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
+if bbr not in {"bbrv1", "bbrv3"} or (bbr == "bbrv1" and series not in {"latest", "6.18", "7.3"}):
+    sys.exit(2)
 if series != "latest" and not re.fullmatch(r"\d+\.\d+", series):
     sys.exit(2)
 
@@ -98,26 +102,35 @@ asset_pattern = re.compile(
     r"^linux-(?P<kind>headers|image)-(?P<kver>\d+\.\d+\.\d+)"
     r"(?P<suffix>[^_]*)_.*_amd64\.deb$"
 )
+tag_pattern = re.compile(r"^xanmod-cloud-(\d+\.\d+)-" + re.escape(profile + "-" + bbr) + r"-\d+$")
+variant_suffix = re.compile(r"-cloud-" + re.escape(profile + "-" + bbr) + r"(?:-|$)")
 matches = []
 for release in releases:
     release_id = release.get("id")
     tag = release.get("tag_name", "")
-    if release.get("draft") or release.get("prerelease") or f"-{profile}-" not in tag:
+    tag_match = tag_pattern.fullmatch(tag)
+    if release.get("draft") or release.get("prerelease") or not tag_match:
+        continue
+    tag_series = tag_match.group(1)
+    if (series != "latest" and tag_series != series) or (bbr == "bbrv1" and tag_series not in {"6.18", "7.3"}):
         continue
     publish_time = release.get("published_at") or release.get("created_at") or ""
     for asset in release.get("assets", []):
         url = asset.get("browser_download_url", "")
         fname = asset.get("name") or os.path.basename(url)
-        match = asset_pattern.match(fname)
-        if not match or not url.endswith(".deb"):
+        match = asset_pattern.fullmatch(fname)
+        expected_url = f"https://github.com/avsba001/kernel-build/releases/download/{tag}/{fname}"
+        if not match or asset.get("state") != "uploaded" or not asset.get("size", 0) or url != expected_url or "/" in fname or "\\" in fname:
             continue
         suffix = match.group("suffix")
-        if not re.search(r"-cloud-" + re.escape(profile) + r"(?:-|$)", suffix):
+        if not variant_suffix.search(suffix):
             continue
         isa = re.search(r"-x64v([23])(?:-|$)", suffix)
         if isa and f"v{isa.group(1)}" != profile.split("-")[0]:
             continue
         kver = match.group("kver")
+        if not kver.startswith(tag_series + "."):
+            continue
         major, minor = map(int, kver.split(".")[:2])
         if series == "latest":
             if major < 6 or (major == 6 and minor < 12):
@@ -151,7 +164,7 @@ PY
 }
 
 main() {
-  local profile series resolved status answer latest_kernel tmpdir
+  local profile series bbr resolved status answer latest_kernel tmpdir
 
   for command in python3 curl dpkg uname; do
     command -v "$command" >/dev/null 2>&1 || { echo "缺少依赖：$command" >&2; return 1; }
@@ -180,13 +193,22 @@ main() {
     exit 2
   fi
 
-  echo "正在查找 ${series} 的最新 ${profile} 内核..."
+  case "$series" in
+    latest|6.18|7.3)
+      read -r -p "选择 BBR 版本 [bbrv1/bbrv3，默认 bbrv3]: " bbr || { echo "未收到输入，已取消。"; return 0; }
+      bbr="${bbr:-bbrv3}"
+      case "$bbr" in bbrv1|bbrv3) ;; *) echo "不支持的 BBR 版本：$bbr" >&2; return 2 ;; esac
+      ;;
+    *) bbr=bbrv3; echo "${series} 系列固定使用 BBRv3。" ;;
+  esac
+
+  echo "正在查找 ${series} 的最新 ${profile} / ${bbr} 内核..."
   set +e
-  resolved="$(resolve_release_assets "$series" "$profile")"
+  resolved="$(resolve_release_assets "$series" "$profile" "$bbr")"
   status=$?
   set -e
   if (( status != 0 )); then
-    echo "未找到 ${series} 系列对应 ${profile} 的内核软件包。" >&2
+    echo "未找到 ${series} 系列对应 ${profile} / ${bbr} 的完整发布；不会改装其他 BBR 版本。" >&2
     exit 1
   fi
 
@@ -198,7 +220,7 @@ main() {
   done
 
   echo
-  echo "匹配的内核：XanMod ${latest_kernel} (${profile})"
+  echo "匹配的内核：XanMod ${latest_kernel} (${profile} / ${bbr})"
   printf '将下载的软件包：\n'
   printf '  %s\n' "${deb_assets[@]}"
   echo

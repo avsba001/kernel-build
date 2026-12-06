@@ -9,6 +9,12 @@ on:
       profile:
         required: true
         type: string
+      bbr:
+        required: true
+        type: string
+      source_sha:
+        required: true
+        type: string
 permissions:
   contents: write
 
@@ -19,7 +25,7 @@ jobs:
     timeout-minutes: 360
     env:
       DEB_BUILD_OPTIONS: nocheck
-      KERNEL_LOCALVERSION: -cloud-${{ inputs.profile }}
+      KERNEL_LOCALVERSION: -cloud-${{ inputs.profile }}-${{ inputs.bbr }}
       KBUILD_BUILD_USER: actions-kernel
       KBUILD_BUILD_HOST: github-actions
       LLVM_ARGS: LLVM=1 LLVM_IAS=1 CC=clang
@@ -79,14 +85,30 @@ jobs:
             libdw-dev debhelper debhelper-compat dpkg-dev devscripts linux-libc-dev \
             linux-firmware curl wget dwarves pahole fakeroot git pkg-config perl \
             rsync xz-utils zstd binutils cpio initramfs-tools jq time
-      - name: 获取 XanMod 内核源码
+      - name: 获取并验证 XanMod 内核源码
         env:
           VERSION: ${{ inputs.version }}
-        run: git clone --depth=1 --branch "$VERSION" https://gitlab.com/xanmod/linux.git kernel
+          BBR: ${{ inputs.bbr }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          case "$VERSION:$BBR" in
+            6.18:bbrv1|7.3:bbrv1) depth=64 ;;
+            *:bbrv3) depth=1 ;;
+            *) echo "Unsupported BBR selection: $VERSION:$BBR" >&2; exit 1 ;;
+          esac
+          git init -q kernel
+          cd kernel
+          git remote add origin https://gitlab.com/xanmod/linux.git
+          git fetch --no-tags --depth="$depth" origin "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]
+          bash ../scripts/bbr-source.sh "$VERSION" "$BBR"
       - name: 应用大版本配置与 CPU profile
         env:
           VERSION: ${{ inputs.version }}
           PROFILE: ${{ inputs.profile }}
+          BBR: ${{ inputs.bbr }}
         run: |
           major="${VERSION%%.*}"
           case "$major" in 6|7) ;; *) echo "No config supported for kernel major $major" >&2; exit 1 ;; esac
@@ -104,6 +126,9 @@ jobs:
           vendor="${PROFILE#*-}"
           ../config/cpu/apply.sh "$level" "$vendor"
           make ${LLVM_ARGS} LD=ld.lld olddefconfig
+          for expected in 'CONFIG_TCP_CONG_BBR=y' 'CONFIG_DEFAULT_BBR=y' 'CONFIG_DEFAULT_TCP_CONG="bbr"' 'CONFIG_NET_SCH_FQ=y' 'CONFIG_DEFAULT_NET_SCH="fq"'; do
+            grep -Fqx "$expected" .config || { echo "BBR/fq config mismatch: $expected" >&2; exit 1; }
+          done
           grep -qx 'CONFIG_LTO_CLANG_FULL=y' .config || { echo '未启用 Full LTO' >&2; exit 1; }
           grep -qx '# CONFIG_LTO_CLANG_THIN is not set' .config || { echo '不应启用 ThinLTO' >&2; exit 1; }
           expected_vendor="CONFIG_CPU_SUP_${vendor^^}=y"
@@ -144,7 +169,7 @@ jobs:
             grep -qx "CONFIG_${symbol}=y" .config || { echo "基础支持缺失：CONFIG_${symbol}" >&2; exit 1; }
           done
           mkdir -p ../artifacts
-          cp .config "../artifacts/config-${VERSION}-${PROFILE}-${GITHUB_RUN_ID}"
+          cp .config "../artifacts/config-${VERSION}-${PROFILE}-${BBR}-${GITHUB_RUN_ID}"
       - name: 编译内核并构建 Debian 软件包
         run: |
           cd kernel
@@ -173,28 +198,35 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           PROFILE: ${{ inputs.profile }}
+          BBR: ${{ inputs.bbr }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
           mapfile -d '' image_packages < <(find "$GITHUB_WORKSPACE" -type f -name 'linux-image-*.deb' -print0)
           mapfile -d '' header_packages < <(find "$GITHUB_WORKSPACE" -type f -name 'linux-headers-*.deb' -print0)
-          if (( ${#image_packages[@]} == 0 || ${#header_packages[@]} == 0 )); then
+          if (( ${#image_packages[@]} != 1 || ${#header_packages[@]} != 1 )); then
             echo "未找到完整的 image/headers Debian 软件包。搜索到的 .deb 文件：" >&2
             find "$GITHUB_WORKSPACE" -type f -name '*.deb' -print >&2
             exit 1
           fi
+          image=$(basename -- "${image_packages[0]}")
+          headers=$(basename -- "${header_packages[0]}")
+          [[ "${image#linux-image-}" == "${headers#linux-headers-}" && "$image" == *"${KERNEL_LOCALVERSION}-"* && "$image" == *_amd64.deb ]] || { echo 'image/headers 版本、架构或 BBR 后缀不匹配' >&2; exit 1; }
           mv -- "${image_packages[@]}" artifacts/
           mv -- "${header_packages[@]}" artifacts/
           printf 'XanMod %s\nProfile: %s\nLLVM/Clang: 23.1.0\nLTO: Full LTO\nKCFLAGS: %s %s\nLDFLAGS: %s\n' \
             "$VERSION" "$PROFILE" "$KCFLAGS_ARCH" "$KCFLAGS_OPT" "$LDFLAGS_OPT" > release_body.txt
+          printf 'BBR: %s\nXanMod source: %s\nBBR patch: %s\n' "$BBR" "$SOURCE_SHA" "$BBR_PATCH" >> release_body.txt
       - name: 发布 GitHub Release
         uses: softprops/action-gh-release@master
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
-          tag_name: xanmod-cloud-${{ inputs.version }}-${{ inputs.profile }}-${{ github.run_id }}
-          name: XanMod Cloud ${{ inputs.version }} ${{ inputs.profile }}
+          tag_name: xanmod-cloud-${{ inputs.version }}-${{ inputs.profile }}-${{ inputs.bbr }}-${{ github.run_id }}
+          name: XanMod Cloud ${{ inputs.version }} ${{ inputs.profile }} ${{ inputs.bbr }}
           body_path: release_body.txt
           files: artifacts/*
           overwrite_files: true
+          fail_on_unmatched_files: true
 
   cleanup:
     name: 发布成功后清理同版本重复发布
@@ -203,4 +235,5 @@ jobs:
     with:
       version: ${{ inputs.version }}
       profile: ${{ inputs.profile }}
+      bbr: ${{ inputs.bbr }}
     secrets: inherit

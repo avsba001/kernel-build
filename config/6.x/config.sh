@@ -1784,7 +1784,7 @@ scripts/config --enable CONFIG_NET_SCH_DEFAULT
 scripts/config --enable CONFIG_DEFAULT_FQ
 scripts/config --disable CONFIG_DEFAULT_FQ_CODEL
 scripts/config --disable CONFIG_DEFAULT_PFIFO_FAST
-scripts/config --set-val CONFIG_DEFAULT_NET_SCH "fq"
+scripts/config --set-str CONFIG_DEFAULT_NET_SCH "fq"
 
 #
 # Classification

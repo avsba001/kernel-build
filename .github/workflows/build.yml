@@ -13,6 +13,15 @@ on:
         required: false
         default: '["v2-intel","v2-amd","v3-intel","v3-amd"]'
         type: string
+      bbr:
+        description: 'BBR 版本（仅 6.18、7.3 可选；其他系列固定 BBRv3）'
+        type: choice
+        required: true
+        default: both
+        options:
+          - both
+          - bbrv1
+          - bbrv3
   schedule:
     - cron: '23 3 1 * *'
 
@@ -42,6 +51,7 @@ jobs:
           INPUT_PROFILES: ${{ inputs.profiles }}
           DISCOVERED: ${{ steps.discover.outputs.versions }}
           EVENT_NAME: ${{ github.event_name }}
+          INPUT_BBR: ${{ inputs.bbr }}
         run: |
           versions="$INPUT_VERSIONS"
           if [[ "$EVENT_NAME" == schedule || -z "$versions" || "$versions" == '[]' ]]; then
@@ -53,14 +63,13 @@ jobs:
           fi
           chmod +x scripts/validate-inputs.sh
           scripts/validate-inputs.sh "$versions" "$profiles"
-          jq -cn --argjson versions "$versions" --argjson profiles "$profiles" '
-            [$versions[] as $version | $profiles[] as $profile |
-              {version:$version, profile:$profile}]
-          ' | tee matrix.json
+          bbr="${INPUT_BBR:-both}"
+          [[ "$EVENT_NAME" != schedule ]] || bbr=both
+          node scripts/build-matrix.cjs "$versions" "$profiles" "$bbr" | tee matrix.json
           echo "include=$(cat matrix.json)" >> "$GITHUB_OUTPUT"
 
   build:
-    name: 内核 ${{ matrix.version }} · 配置 ${{ matrix.profile }}
+    name: 内核 ${{ matrix.version }} · ${{ matrix.profile }} · ${{ matrix.bbr }}
     needs: matrix
     strategy:
       fail-fast: false
@@ -71,4 +80,6 @@ jobs:
     with:
       version: ${{ matrix.version }}
       profile: ${{ matrix.profile }}
+      bbr: ${{ matrix.bbr }}
+      source_sha: ${{ matrix.source_sha }}
     secrets: inherit
