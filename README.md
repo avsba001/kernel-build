@@ -17,7 +17,8 @@
 - **6.x、7.x 独立配置**，新增内核大版本需补充对应配置。
 - **v2/v3 指令集基线 + Intel/AMD 厂商配置**，不绑定具体 CPU 型号。
 - 面向无 GPU 的 VPS 虚拟机，禁用 DRM 显卡驱动，保留 EFI/VESA framebuffer、Cirrus/VGA framebuffer 与文本控制台支持。
-- 裁剪 USB gadget、USB/IP、USB 存储与串口等外设、MMC/MemoryStick、COMEDI/IIO、RDMA 和测试模块；保留 PCI USB 控制器及通用 USB HID。
+- 面向代理、反代和通用云 VPS：裁剪 USB gadget、USB/IP、USB 存储与串口等外设、MMC/MemoryStick、COMEDI/IIO、RDMA、测试模块，以及专用物理设备驱动（直接在 `config/6.x/config.sh` 和 `config/7.x/config.sh` 中配置）。保留通用 PCI USB 控制器、USB HID、云网卡和虚拟磁盘驱动。
+- 保留 TUN、nftables/TPROXY、IPv6、bridge、veth 和网络命名空间；保留相应 CPU 厂商的 KVM 以及 vhost。嵌套虚拟化还需要云平台向 VPS 透传 VT-x/AMD-V。配置完成后会检查裁剪项与关键保留项。
 - 关闭函数追踪、kprobe/uprobe、动态调试、KFENCE、页毒化与调度统计，保留网络 eBPF 和 BTF；依赖探针的 bpftrace/BCC 功能不再支持。
 - 禁用 Chrome、Surface、Mellanox 平台管理及 x86 厂商平台驱动、ACPI-WMI，并关闭会重新选择 P2SB 的实体芯片组驱动；不影响 Mellanox 网卡或虚拟机网络/存储驱动。
 - 使用 **LLVM/Clang 23、O3、Full LTO**，默认 **BBR + fq**。

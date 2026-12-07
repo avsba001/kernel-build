@@ -126,6 +126,42 @@ jobs:
           vendor="${PROFILE#*-}"
           ../config/cpu/apply.sh "$level" "$vendor"
           make ${LLVM_ARGS} LD=ld.lld olddefconfig
+          # The config scripts own all settings; this block only verifies the result.
+          cloud_trim=(
+            PHONET SCSI_DEBUG
+            HID_HYPERX HID_MSI INTEL_THC_HID INTEL_QUICKSPI INTEL_QUICKI2C
+            USB_XHCI_PCI_RENESAS USB_XHCI_PCI_PROM21 APPLE_MFI_FASTCHARGE
+            SENSORS_ARCTIC_FAN_CONTROLLER SENSORS_GPD SENSORS_PROM21_XHCI
+            SENSORS_LATTEPANDA_SIGMA_EC SENSORS_YOGAFAN SENSORS_SHT3x SENSORS_SHT4x
+            VMD SCSI_LEAPRAID SCSI_LPFC SCSI_DC395x
+            PCI_SW_SWITCHTEC INTEL_SSEI INTEL_SSEI_HW_HECI DCA
+            AMD_AE4DMA AMD_PTDMA AMD_QDMA QCOM_HIDMA QCOM_HIDMA_MGMT
+            EDAC_E752X EDAC_I82975X EDAC_I3000 EDAC_I3200 EDAC_X38
+            EDAC_I5400 EDAC_I5100 EDAC_I7300 EDAC_IE31200
+            AS21XXX_PHY AIR_AN8801_PHY QCOM_NET_PHYLIB
+            MCTP_SERIAL MCTP_TRANSPORT_USB MCTP_TRANSPORT_USBLIB
+            PTP_NETC_V4_TIMER SOUNDWIRE
+          )
+          cloud_required=(
+            INET IPV6 NET_NS TUN VETH BRIDGE NF_TABLES NFT_TPROXY NF_TPROXY_IPV4 NF_TPROXY_IPV6
+            KVM VHOST_NET VHOST_VSOCK VIRTIO_PCI VIRTIO_NET VIRTIO_BLK SCSI_VIRTIO
+            BLK_DEV_NVME VMXNET3 VMWARE_PVSCSI HYPERV_NET HYPERV_STORAGE ENA_ETHERNET GVE
+            "KVM_${vendor^^}"
+          )
+          cloud_config_failed=0
+          for symbol in "${cloud_trim[@]}"; do
+            if grep -Eq "^CONFIG_${symbol}=[ym]$" .config; then
+              echo "VPS trim: CONFIG_${symbol} is still enabled after olddefconfig" >&2
+              cloud_config_failed=1
+            fi
+          done
+          for symbol in "${cloud_required[@]}"; do
+            if ! grep -Eq "^CONFIG_${symbol}=[ym]$" .config; then
+              echo "VPS compatibility: CONFIG_${symbol} is missing after olddefconfig" >&2
+              cloud_config_failed=1
+            fi
+          done
+          (( cloud_config_failed == 0 ))
           for expected in 'CONFIG_TCP_CONG_BBR=y' 'CONFIG_DEFAULT_BBR=y' 'CONFIG_DEFAULT_TCP_CONG="bbr"' 'CONFIG_NET_SCH_FQ=y' 'CONFIG_DEFAULT_NET_SCH="fq"'; do
             grep -Fqx "$expected" .config || { echo "BBR/fq config mismatch: $expected" >&2; exit 1; }
           done

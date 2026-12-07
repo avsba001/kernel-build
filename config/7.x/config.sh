@@ -1723,7 +1723,7 @@ scripts/config --module CONFIG_LLC2
 scripts/config --module CONFIG_ATALK
 scripts/config --module CONFIG_X25
 scripts/config --module CONFIG_LAPB
-scripts/config ---disable CONFIG_PHONET
+scripts/config --disable CONFIG_PHONET
 scripts/config --module CONFIG_6LOWPAN
 scripts/config --disable CONFIG_6LOWPAN_DEBUGFS
 scripts/config --module CONFIG_6LOWPAN_NHC
@@ -2090,7 +2090,7 @@ scripts/config --enable CONFIG_HOTPLUG_PCI_SHPC
 #
 # PCI controller drivers
 #
-scripts/config --module CONFIG_VMD
+scripts/config --disable CONFIG_VMD
 scripts/config --enable CONFIG_PCI_HYPERV_INTERFACE
 
 #
@@ -2780,10 +2780,10 @@ scripts/config --disable CONFIG_SCSI_QLA_ISCSI
 scripts/config --disable CONFIG_QEDI
 scripts/config --disable CONFIG_QEDF
 scripts/config --disable CONFIG_SCSI_EFCT
-scripts/config --disable CONFIG_SCSI_DC395x
+scripts/config --keep-case --disable CONFIG_SCSI_DC395x
 scripts/config --disable CONFIG_SCSI_AM53C974
 scripts/config --disable CONFIG_SCSI_WD719X
-scripts/config --module CONFIG_SCSI_DEBUG
+scripts/config --disable CONFIG_SCSI_DEBUG
 scripts/config --disable CONFIG_SCSI_PMCRAID
 scripts/config --disable CONFIG_SCSI_PM8001
 scripts/config --disable CONFIG_SCSI_BFA_FC
@@ -3552,7 +3552,7 @@ scripts/config --disable CONFIG_NXP_CBTX_PHY
 scripts/config --disable CONFIG_NXP_C45_TJA11XX_PHY
 scripts/config --disable CONFIG_NXP_TJA11XX_PHY
 scripts/config --disable CONFIG_NCN26000_PHY
-scripts/config --module CONFIG_QCOM_NET_PHYLIB
+scripts/config --disable CONFIG_QCOM_NET_PHYLIB
 scripts/config --disable CONFIG_AT803X_PHY
 scripts/config --module CONFIG_QCA83XX_PHY
 scripts/config --module CONFIG_QCA808X_PHY
@@ -3582,7 +3582,7 @@ scripts/config --disable CONFIG_CAN_DEV
 #
 # MCTP Device Drivers
 #
-scripts/config --module CONFIG_MCTP_SERIAL
+scripts/config --disable CONFIG_MCTP_SERIAL
 # end of MCTP Device Drivers
 
 scripts/config --disable CONFIG_MDIO_DEVICE
@@ -4607,8 +4607,8 @@ scripts/config --disable CONFIG_SENSORS_SBTSI
 scripts/config --disable CONFIG_SENSORS_SBRMI
 scripts/config --disable CONFIG_SENSORS_SHT15
 scripts/config --disable CONFIG_SENSORS_SHT21
-scripts/config --disable CONFIG_SENSORS_SHT3x
-scripts/config --disable CONFIG_SENSORS_SHT4x
+scripts/config --keep-case --disable CONFIG_SENSORS_SHT3x
+scripts/config --keep-case --disable CONFIG_SENSORS_SHT4x
 scripts/config --disable CONFIG_SENSORS_SHTC1
 scripts/config --disable CONFIG_SENSORS_SIS5595
 scripts/config --disable CONFIG_SENSORS_SY7636A
@@ -5234,7 +5234,7 @@ scripts/config --disable CONFIG_USB_C67X00_HCD
 scripts/config --enable CONFIG_USB_XHCI_HCD
 scripts/config --disable CONFIG_USB_XHCI_DBGCAP
 scripts/config --enable CONFIG_USB_XHCI_PCI
-scripts/config --module CONFIG_USB_XHCI_PCI_RENESAS
+scripts/config --disable CONFIG_USB_XHCI_PCI_RENESAS
 scripts/config --disable CONFIG_USB_XHCI_PLATFORM
 scripts/config --enable CONFIG_USB_EHCI_HCD
 scripts/config --enable CONFIG_USB_EHCI_ROOT_HUB_TT
@@ -5436,7 +5436,7 @@ scripts/config --disable CONFIG_USB_CYPRESS_CY7C63
 scripts/config --disable CONFIG_USB_CYTHERM
 scripts/config --disable CONFIG_USB_IDMOUSE
 scripts/config --disable CONFIG_USB_APPLEDISPLAY
-scripts/config --module CONFIG_APPLE_MFI_FASTCHARGE
+scripts/config --disable CONFIG_APPLE_MFI_FASTCHARGE
 scripts/config --disable CONFIG_USB_LJCA
 scripts/config --disable CONFIG_USB_SISUSBVGA
 scripts/config --disable CONFIG_USB_LD
@@ -5833,15 +5833,15 @@ scripts/config --enable CONFIG_EDAC
 scripts/config --disable CONFIG_EDAC_LEGACY_SYSFS
 scripts/config --disable CONFIG_EDAC_DEBUG
 scripts/config --enable CONFIG_EDAC_GHES
-scripts/config --module CONFIG_EDAC_E752X
-scripts/config --module CONFIG_EDAC_I82975X
-scripts/config --module CONFIG_EDAC_I3000
-scripts/config --module CONFIG_EDAC_I3200
-scripts/config --module CONFIG_EDAC_IE31200
-scripts/config --module CONFIG_EDAC_X38
-scripts/config --module CONFIG_EDAC_I5400
-scripts/config --module CONFIG_EDAC_I5100
-scripts/config --module CONFIG_EDAC_I7300
+scripts/config --disable CONFIG_EDAC_E752X
+scripts/config --disable CONFIG_EDAC_I82975X
+scripts/config --disable CONFIG_EDAC_I3000
+scripts/config --disable CONFIG_EDAC_I3200
+scripts/config --disable CONFIG_EDAC_IE31200
+scripts/config --disable CONFIG_EDAC_X38
+scripts/config --disable CONFIG_EDAC_I5400
+scripts/config --disable CONFIG_EDAC_I5100
+scripts/config --disable CONFIG_EDAC_I7300
 scripts/config --enable CONFIG_RTC_LIB
 scripts/config --enable CONFIG_RTC_MC146818_LIB
 scripts/config --enable CONFIG_RTC_CLASS
@@ -5996,10 +5996,10 @@ scripts/config --module CONFIG_INTEL_IOATDMA
 scripts/config --module CONFIG_PLX_DMA
 scripts/config --disable CONFIG_XILINX_DMA
 scripts/config --disable CONFIG_XILINX_XDMA
-scripts/config --module CONFIG_AMD_QDMA
-scripts/config --module CONFIG_AMD_PTDMA
-scripts/config --module CONFIG_QCOM_HIDMA_MGMT
-scripts/config --module CONFIG_QCOM_HIDMA
+scripts/config --disable CONFIG_AMD_QDMA
+scripts/config --disable CONFIG_AMD_PTDMA
+scripts/config --disable CONFIG_QCOM_HIDMA_MGMT
+scripts/config --disable CONFIG_QCOM_HIDMA
 scripts/config --module CONFIG_DW_DMAC_CORE
 scripts/config --module CONFIG_DW_DMAC
 scripts/config --module CONFIG_DW_DMAC_PCI
@@ -6029,7 +6029,7 @@ scripts/config --disable CONFIG_DMABUF_SYSFS_STATS
 scripts/config --enable CONFIG_DMABUF_HEAPS_SYSTEM
 # end of DMABUF options
 
-scripts/config --module CONFIG_DCA
+scripts/config --disable CONFIG_DCA
 scripts/config --module CONFIG_UIO
 scripts/config --module CONFIG_UIO_CIF
 scripts/config --module CONFIG_UIO_PDRV_GENIRQ
@@ -6583,7 +6583,7 @@ scripts/config --module CONFIG_RPMSG_QCOM_GLINK_RPM
 scripts/config --module CONFIG_RPMSG_VIRTIO
 # end of Rpmsg drivers
 
-scripts/config --module CONFIG_SOUNDWIRE
+scripts/config --disable CONFIG_SOUNDWIRE
 
 #
 # SoundWire Devices
@@ -9080,3 +9080,25 @@ scripts/config --disable CONFIG_X86_ANDROID_TABLETS
 scripts/config --disable CONFIG_X86_PLATFORM_DRIVERS_UNIWILL
 scripts/config --disable CONFIG_XO1_RFKILL
 scripts/config --disable CONFIG_XO15_EBOOK
+
+# Cloud VPS: disable additional physical-device and hardware-testing drivers.
+scripts/config --disable CONFIG_HID_HYPERX
+scripts/config --disable CONFIG_HID_MSI
+scripts/config --disable CONFIG_INTEL_THC_HID
+scripts/config --disable CONFIG_INTEL_QUICKSPI
+scripts/config --disable CONFIG_INTEL_QUICKI2C
+scripts/config --disable CONFIG_SENSORS_ARCTIC_FAN_CONTROLLER
+scripts/config --disable CONFIG_SENSORS_GPD
+scripts/config --disable CONFIG_SENSORS_PROM21_XHCI
+scripts/config --disable CONFIG_SENSORS_LATTEPANDA_SIGMA_EC
+scripts/config --disable CONFIG_SENSORS_YOGAFAN
+scripts/config --disable CONFIG_SCSI_LEAPRAID
+scripts/config --disable CONFIG_SCSI_LPFC
+scripts/config --disable CONFIG_INTEL_SSEI
+scripts/config --disable CONFIG_INTEL_SSEI_HW_HECI
+scripts/config --disable CONFIG_AMD_AE4DMA
+scripts/config --disable CONFIG_AS21XXX_PHY
+scripts/config --disable CONFIG_AIR_AN8801_PHY
+scripts/config --disable CONFIG_MCTP_TRANSPORT_USB
+scripts/config --disable CONFIG_MCTP_TRANSPORT_USBLIB
+scripts/config --disable CONFIG_PTP_NETC_V4_TIMER
