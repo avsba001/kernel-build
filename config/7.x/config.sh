@@ -1723,7 +1723,7 @@ scripts/config --module CONFIG_LLC2
 scripts/config --module CONFIG_ATALK
 scripts/config --module CONFIG_X25
 scripts/config --module CONFIG_LAPB
-scripts/config ---disable CONFIG_PHONET
+scripts/config --disable CONFIG_PHONET
 scripts/config --module CONFIG_6LOWPAN
 scripts/config --disable CONFIG_6LOWPAN_DEBUGFS
 scripts/config --module CONFIG_6LOWPAN_NHC

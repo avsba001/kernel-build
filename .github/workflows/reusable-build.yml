@@ -125,7 +125,9 @@ jobs:
           level="${PROFILE%%-*}"
           vendor="${PROFILE#*-}"
           ../config/cpu/apply.sh "$level" "$vendor"
+          bash ../config/cloud-guest.sh apply
           make ${LLVM_ARGS} LD=ld.lld olddefconfig
+          bash ../config/cloud-guest.sh verify "$vendor"
           for expected in 'CONFIG_TCP_CONG_BBR=y' 'CONFIG_DEFAULT_BBR=y' 'CONFIG_DEFAULT_TCP_CONG="bbr"' 'CONFIG_NET_SCH_FQ=y' 'CONFIG_DEFAULT_NET_SCH="fq"'; do
             grep -Fqx "$expected" .config || { echo "BBR/fq config mismatch: $expected" >&2; exit 1; }
           done
