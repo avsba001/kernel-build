@@ -3554,8 +3554,8 @@ scripts/config --disable CONFIG_NXP_TJA11XX_PHY
 scripts/config --disable CONFIG_NCN26000_PHY
 scripts/config --disable CONFIG_QCOM_NET_PHYLIB
 scripts/config --disable CONFIG_AT803X_PHY
-scripts/config --module CONFIG_QCA83XX_PHY
-scripts/config --module CONFIG_QCA808X_PHY
+scripts/config --disable CONFIG_QCA83XX_PHY
+scripts/config --disable CONFIG_QCA808X_PHY
 scripts/config --disable CONFIG_QSEMI_PHY
 scripts/config --module CONFIG_REALTEK_PHY
 scripts/config --disable CONFIG_RENESAS_PHY
@@ -5992,7 +5992,7 @@ scripts/config --module CONFIG_INTEL_IDXD
 scripts/config --disable CONFIG_INTEL_IDXD_COMPAT
 scripts/config --enable CONFIG_INTEL_IDXD_SVM
 scripts/config --enable CONFIG_INTEL_IDXD_PERFMON
-scripts/config --module CONFIG_INTEL_IOATDMA
+scripts/config --disable CONFIG_INTEL_IOATDMA
 scripts/config --module CONFIG_PLX_DMA
 scripts/config --disable CONFIG_XILINX_DMA
 scripts/config --disable CONFIG_XILINX_XDMA
@@ -7349,7 +7349,7 @@ scripts/config --disable CONFIG_NTB_AMD
 scripts/config --module CONFIG_NTB_IDT
 scripts/config --module CONFIG_NTB_INTEL
 scripts/config --module CONFIG_NTB_EPF
-scripts/config --module CONFIG_NTB_SWITCHTEC
+scripts/config --disable CONFIG_NTB_SWITCHTEC
 scripts/config --module CONFIG_NTB_PINGPONG
 scripts/config --module CONFIG_NTB_TOOL
 scripts/config --module CONFIG_NTB_PERF
