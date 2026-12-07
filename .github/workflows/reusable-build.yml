@@ -15,6 +15,12 @@ on:
       source_sha:
         required: true
         type: string
+      config_only:
+        type: boolean
+        default: false
+      cleanup_releases:
+        type: boolean
+        default: false
 permissions:
   contents: write
 
@@ -37,6 +43,7 @@ jobs:
       - name: 检出构建脚本
         uses: actions/checkout@v6
       - name: 清理 Runner 磁盘空间
+        if: ${{ !inputs.config_only }}
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h
@@ -47,6 +54,7 @@ jobs:
           cat /proc/meminfo
           sudo timedatectl set-timezone Asia/Shanghai
       - name: 为链接阶段准备交换空间
+        if: ${{ !inputs.config_only }}
         run: |
           # Ensure at least 8 GiB of swap; keep the runner's existing swap active.
           swap_kib=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo)
@@ -122,11 +130,17 @@ jobs:
           fi
           chmod +x ../config/${major}.x/config.sh ../config/cpu/apply.sh
           ../config/${major}.x/config.sh
+          # Newer 6.x kernels split the built-in Hyper-V core from the VMBus driver.
+          if [[ "$major" == 6 ]] && grep -qx 'config HYPERV_VMBUS' drivers/hv/Kconfig; then
+            scripts/config --enable CONFIG_HYPERV --module CONFIG_HYPERV_VMBUS
+          fi
           level="${PROFILE%%-*}"
           vendor="${PROFILE#*-}"
           ../config/cpu/apply.sh "$level" "$vendor"
           make ${LLVM_ARGS} LD=ld.lld olddefconfig
-          # The config scripts own all settings; this block only verifies the result.
+          mkdir -p ../artifacts
+          cp .config "../artifacts/config-${VERSION}-${PROFILE}-${BBR}-${GITHUB_RUN_ID}"
+          # Verify the resolved Kconfig settings.
           cloud_trim=(
             PHONET SCSI_DEBUG
             HID_HYPERX HID_MSI INTEL_THC_HID INTEL_QUICKSPI INTEL_QUICKI2C
@@ -204,9 +218,15 @@ jobs:
           for symbol in USB USB_XHCI_HCD USB_XHCI_PCI HID HID_GENERIC USB_HID INPUT_EVDEV BPF BPF_SYSCALL DEBUG_INFO_BTF; do
             grep -qx "CONFIG_${symbol}=y" .config || { echo "基础支持缺失：CONFIG_${symbol}" >&2; exit 1; }
           done
-          mkdir -p ../artifacts
-          cp .config "../artifacts/config-${VERSION}-${PROFILE}-${BBR}-${GITHUB_RUN_ID}"
+      - name: 保存 olddefconfig 结果
+        if: ${{ inputs.config_only && !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: config-${{ inputs.version }}-${{ inputs.profile }}-${{ inputs.bbr }}
+          path: artifacts/config-*
+          if-no-files-found: ignore
       - name: 编译内核并构建 Debian 软件包
+        if: ${{ !inputs.config_only }}
         run: |
           cd kernel
           # bindeb-pkg builds the kernel and modules itself. Use the same
@@ -231,6 +251,7 @@ jobs:
           done
           sudo dmesg --ctime | grep -Ei 'out of memory|oom|killed process' || true
       - name: 收集构建产物
+        if: ${{ !inputs.config_only }}
         env:
           VERSION: ${{ inputs.version }}
           PROFILE: ${{ inputs.profile }}
@@ -253,11 +274,13 @@ jobs:
             "$VERSION" "$PROFILE" "$KCFLAGS_ARCH" "$KCFLAGS_OPT" "$LDFLAGS_OPT" > release_body.txt
           printf 'BBR: %s\nXanMod source: %s\nBBR patch: %s\n' "$BBR" "$SOURCE_SHA" "$BBR_PATCH" >> release_body.txt
       - name: 发布 GitHub Release
+        if: ${{ !inputs.config_only }}
         uses: softprops/action-gh-release@master
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
           tag_name: xanmod-cloud-${{ inputs.version }}-${{ inputs.profile }}-${{ inputs.bbr }}-${{ github.run_id }}
+          target_commitish: ${{ github.sha }}
           name: XanMod Cloud ${{ inputs.version }} ${{ inputs.profile }} ${{ inputs.bbr }}
           body_path: release_body.txt
           files: artifacts/*
@@ -267,6 +290,7 @@ jobs:
   cleanup:
     name: 发布成功后清理同版本重复发布
     needs: build
+    if: ${{ !inputs.config_only && inputs.cleanup_releases }}
     uses: ./.github/workflows/clean-releases.yml
     with:
       version: ${{ inputs.version }}

@@ -2,7 +2,10 @@
 const { execFileSync } = require('node:child_process');
 const variantsFor = (series, requested) => {
   if (!['both', 'bbrv1', 'bbrv3'].includes(requested)) throw new Error(`Invalid BBR selection: ${requested}`);
-  if (series !== '6.18' && series !== '7.3') return ['bbrv3'];
+  if (series !== '6.18' && series !== '7.3') {
+    if (requested === 'bbrv1') throw new Error(`BBRv1 is not supported for ${series}`);
+    return ['bbrv3'];
+  }
   return requested === 'both' ? ['bbrv1', 'bbrv3'] : [requested];
 };
 

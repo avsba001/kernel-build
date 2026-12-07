@@ -14,7 +14,7 @@ on:
         default: '["v2-intel","v2-amd","v3-intel","v3-amd"]'
         type: string
       bbr:
-        description: 'BBR 版本（仅 6.18、7.3 可选；其他系列固定 BBRv3）'
+        description: 'BBR 版本（BBRv1 仅支持 6.18、7.3；both 会构建各系列支持的版本）'
         type: choice
         required: true
         default: both
@@ -22,6 +22,14 @@ on:
           - both
           - bbrv1
           - bbrv3
+      config_only:
+        description: '只执行源码校验、olddefconfig 和配置检查'
+        type: boolean
+        default: false
+      cleanup_releases:
+        description: '发布后清理同系列、CPU profile 和 BBR 版本的重复 Release'
+        type: boolean
+        default: false
   schedule:
     - cron: '23 3 1 * *'
 
@@ -82,4 +90,6 @@ jobs:
       profile: ${{ matrix.profile }}
       bbr: ${{ matrix.bbr }}
       source_sha: ${{ matrix.source_sha }}
+      config_only: ${{ inputs.config_only || false }}
+      cleanup_releases: ${{ github.event_name == 'schedule' || inputs.cleanup_releases }}
     secrets: inherit

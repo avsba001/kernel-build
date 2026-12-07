@@ -15,8 +15,8 @@ test('monthly builds 24 jobs; each series resolves exactly one source commit', (
   assert(entries.every(e => e.source_sha === sha));
 });
 
-test('manual choice only affects 6.18 and 7.3', () => {
-  for (const variant of ['both', 'bbrv1', 'bbrv3']) {
+test('explicit BBRv1 never builds BBRv3 on unsupported series', () => {
+  for (const variant of ['both', 'bbrv3']) {
     const rows = buildMatrix([...versions, '7.2'], [profiles[0]], variant, () => sha);
     for (const version of ['6.12', '7.0', '7.2']) {
       assert.deepEqual(rows.filter(e => e.version === version).map(e => e.bbr), ['bbrv3']);
@@ -25,6 +25,10 @@ test('manual choice only affects 6.18 and 7.3', () => {
       assert.deepEqual(rows.filter(e => e.version === version).map(e => e.bbr), variant === 'both' ? ['bbrv1', 'bbrv3'] : [variant]);
     }
   }
+  for (const version of ['6.12', '7.0', '7.2']) {
+    assert.throws(() => buildMatrix([version], [profiles[0]], 'bbrv1', () => sha), /BBRv1 is not supported/);
+  }
+  assert.deepEqual(buildMatrix(['6.18', '7.3'], [profiles[0]], 'bbrv1', () => sha).map(e => e.bbr), ['bbrv1', 'bbrv1']);
 });
 
 test('unknown BBR choices and invalid source commits are rejected', () => {
