@@ -6116,13 +6116,7 @@ scripts/config --enable CONFIG_VHOST_ENABLE_FORK_OWNER_CONTROL
 #
 # Microsoft Hyper-V guest support
 #
-# Newer 6.x kernels split the bool Hyper-V core from the VMBus driver.
-if grep -qx 'config HYPERV_VMBUS' drivers/hv/Kconfig; then
-  scripts/config --enable CONFIG_HYPERV
-  scripts/config --module CONFIG_HYPERV_VMBUS
-else
-  scripts/config --module CONFIG_HYPERV
-fi
+scripts/config --module CONFIG_HYPERV
 scripts/config --disable CONFIG_HYPERV_VTL_MODE
 scripts/config --enable CONFIG_HYPERV_TIMER
 scripts/config --module CONFIG_HYPERV_UTILS

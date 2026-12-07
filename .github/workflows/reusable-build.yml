@@ -130,13 +130,17 @@ jobs:
           fi
           chmod +x ../config/${major}.x/config.sh ../config/cpu/apply.sh
           ../config/${major}.x/config.sh
+          # Newer 6.x kernels split the built-in Hyper-V core from the VMBus driver.
+          if [[ "$major" == 6 ]] && grep -qx 'config HYPERV_VMBUS' drivers/hv/Kconfig; then
+            scripts/config --enable CONFIG_HYPERV --module CONFIG_HYPERV_VMBUS
+          fi
           level="${PROFILE%%-*}"
           vendor="${PROFILE#*-}"
           ../config/cpu/apply.sh "$level" "$vendor"
           make ${LLVM_ARGS} LD=ld.lld olddefconfig
           mkdir -p ../artifacts
           cp .config "../artifacts/config-${VERSION}-${PROFILE}-${BBR}-${GITHUB_RUN_ID}"
-          # The config scripts own all settings; this block only verifies the result.
+          # Verify the resolved Kconfig settings.
           cloud_trim=(
             PHONET SCSI_DEBUG
             HID_HYPERX HID_MSI INTEL_THC_HID INTEL_QUICKSPI INTEL_QUICKI2C
