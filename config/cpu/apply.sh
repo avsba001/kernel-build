@@ -52,5 +52,5 @@ fi
 
 if [[ -n "${GITHUB_ENV:-}" ]]; then
   printf 'CPU_PROFILE=%s-%s\n' "$level" "$vendor" >> "$GITHUB_ENV"
-  printf 'KCFLAGS_ARCH=-march=%s -mtune=generic\n' "$march" >> "$GITHUB_ENV"
+  printf 'KCFLAGS_ARCH=-march=%s\n' "$march" >> "$GITHUB_ENV"
 fi
