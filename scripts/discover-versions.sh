@@ -8,6 +8,11 @@ supported_versions=(6.12 6.18 7.0 7.3)
 
 branches=()
 for version in "${supported_versions[@]}"; do
+  # Keep 7.0 available for manual runs only, including the default [] input.
+  if [[ "${GITHUB_EVENT_NAME:-}" == schedule && "$version" == 7.0 ]]; then
+    continue
+  fi
+
   if ! git ls-remote --exit-code --heads "$repo" "refs/heads/$version" >/dev/null 2>&1; then
     echo "Required XanMod branch is unavailable: ${version}" >&2
     exit 1
