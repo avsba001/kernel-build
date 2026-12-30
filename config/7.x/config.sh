@@ -466,8 +466,8 @@ scripts/config --enable CONFIG_ARCH_PROC_KCORE_TEXT
 scripts/config --set-val CONFIG_ILLEGAL_POINTER_VALUE 0xdead000000000000
 scripts/config --enable CONFIG_X86_PMEM_LEGACY_DEVICE
 scripts/config --enable CONFIG_X86_PMEM_LEGACY
-scripts/config --enable CONFIG_X86_CHECK_BIOS_CORRUPTION
-scripts/config --enable CONFIG_X86_BOOTPARAM_MEMORY_CORRUPTION_CHECK
+scripts/config --disable CONFIG_X86_CHECK_BIOS_CORRUPTION
+scripts/config --disable CONFIG_X86_BOOTPARAM_MEMORY_CORRUPTION_CHECK
 scripts/config --enable CONFIG_MTRR
 scripts/config --disable CONFIG_MTRR_SANITIZER
 scripts/config --enable CONFIG_X86_PAT
